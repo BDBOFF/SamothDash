@@ -45,7 +45,8 @@ Appli Android de kiosque pour une tablette fixée au mur, qui affiche un tableau
 - **Veille et réveil à l'approche** : écran noir et luminosité au minimum sans présence, réveil par la caméra frontale, un toucher ou une alerte. Peut être limitée à une plage horaire (ex. 21:00 à 06:00).
 - **Réglages** : glisser du bord gauche de l'écran vers la droite.
 - **Mise à jour intégrée** : tuile « Mise à jour N » dans les réglages quand une Release plus récente existe.
-- **Diagnostic dans les réglages** : caméras suivies, dernière détection vue, historique **Réseau** (pertes et retours) et **Rechargements** (heure et raison).
+- **Diagnostic dans les réglages** : caméras suivies, dernière détection vue, historique **Réseau** (pertes et retours), **Rechargements** (heure et raison) et **Arrêts de l'appli** (version 31).
+- **Capteur HA « Dernier arrêt »** (unique_id `last_exit`, entité probable `sensor.tablette_camera_dernier_arret`, à confirmer) : dernier arrêt anormal de l'appli, lisible à distance depuis Home Assistant.
 
 ## Organisation du code
 
@@ -61,6 +62,7 @@ Kotlin, sans Compose (vues Android classiques), minSdk 26, package `com.samoth.d
 | `SettingsActivity.kt` | Écran de réglages style Samoth, deux colonnes sur tablette |
 | `Prefs.kt` | Réglages et jetons (SharedPreferences), journaux de diagnostic |
 | `Updater.kt` | Mise à jour intégrée, reprise de SamothHOME |
+| `DashApp.kt`, `CrashLog.kt` | Au démarrage : note les plantages (classe, message, fichier:ligne) et, sur Android 11+, les arrêts décidés par Android (`ApplicationExitInfo` : mémoire, ANR, arrêt forcé…) |
 
 ### Réglages fins dans le code
 
@@ -146,9 +148,11 @@ Ne lis que les lignes utiles d'un fichier, jamais un gros fichier en entier.
 
 ## Ce qui reste à faire
 
+- **Appli qui s'arrête seule** (signalé le 17 décembre) : cause inconnue. Version 31 : journal des arrêts + capteur HA « Dernier arrêt », et fermeture de la caméra frontale déplacée sur son propre fil (risque de plantage si le lecteur d'images était fermé pendant la lecture d'une image, à l'arrêt de la détection : 06:00, ouverture des réglages). À la prochaine coupure, lire le capteur dans HA avant de corriger quoi que ce soit.
+- Sur la tablette tournent **deux** appareils Mobile App : Samoth Dash (« Tablette camera ») et l'appli officielle Home Assistant (« tablette_cameras », capteurs `sensor.tablette_cameras_battery_*`). L'automatisation de la prise utilise `sensor.tablette_cameras_batterie`, qui change en même temps que `sensor.tablette_camera_batterie` (Samoth Dash) : origine exacte à confirmer.
+
 - **Réglage du réveil à l'approche** : seuils estimés (`CELL_DIFF`, `MIN_CELLS` dans `MotionDetector.kt`). Ça fonctionne chez l'utilisateur, à ajuster s'il se plaint.
 - **Idée proposée, pas faite** : démarrer l'alerte sur le dernier instantané Frigate de la personne, puis passer au direct, pour compenser le retard de détection.
-- **Capteurs en double dans HA** : `sensor.tablette_camera_batterie` et `sensor.tablette_cameras_batterie` existent tous les deux. À vérifier avec l'autre conversation lequel garder dans l'automatisation de la prise.
 - Le flux vidéo figé n'a jamais été provoqué en test réel.
 - La branche `secret-signature` (déjà fusionnée dans `main`) et la branche `apercu` peuvent être supprimées depuis GitHub : la session Claude n'a pas le droit de supprimer une branche distante.
 - Les flux MJPEG ne sont pas détectés comme figés : seul le rechargement périodique les couvre.
