@@ -31,7 +31,7 @@ class MotionDetector(context: Context, private val onMotion: () -> Unit) {
     private var previous: IntArray? = null
     private var lastFrame = 0L
     private var hits = 0
-    private var stopped = false
+    @Volatile private var stopped = false
 
     @SuppressLint("MissingPermission")
     fun start() {
@@ -54,7 +54,13 @@ class MotionDetector(context: Context, private val onMotion: () -> Unit) {
             reader = r
             r.setOnImageAvailableListener({ source ->
                 val image = runCatching { source.acquireLatestImage() }.getOrNull() ?: return@setOnImageAvailableListener
-                try { process(image) } finally { image.close() }
+                try {
+                    if (!stopped) process(image)
+                } catch (e: Throwable) {
+                    Log.i(TAG, "image ignorée : ${e.message}")
+                } finally {
+                    runCatching { image.close() }
+                }
             }, handler)
             manager.openCamera(id, object : CameraDevice.StateCallback() {
                 override fun onOpened(device: CameraDevice) {
@@ -139,16 +145,28 @@ class MotionDetector(context: Context, private val onMotion: () -> Unit) {
         }
     }
 
+    /**
+     * La fermeture se fait sur le fil de la caméra, après l'image en cours :
+     * fermer le lecteur pendant qu'une image est lue peut faire planter l'appli.
+     */
     fun stop() {
         stopped = true
-        runCatching { session?.close() }
-        runCatching { camera?.close() }
-        runCatching { reader?.close() }
-        thread?.quitSafely()
+        val t = thread
+        val s = session
+        val c = camera
+        val r = reader
         session = null
         camera = null
         reader = null
         thread = null
+        val close = Runnable {
+            runCatching { s?.close() }
+            runCatching { c?.close() }
+            runCatching { r?.close() }
+            t?.quitSafely()
+        }
+        if (t != null && t.isAlive && Handler(t.looper).post(close)) return
+        close.run()
     }
 
     private companion object {

@@ -107,6 +107,7 @@ class HaClient(private val prefs: Prefs) {
             a.put(state(LEVEL, b.level, "sensor", b.icon))
             a.put(state(CHARGING, b.charging, "binary_sensor", b.icon))
             a.put(state(TEMP, b.temperature, "sensor", "mdi:thermometer"))
+            a.put(state(EXIT, lastExit(), "sensor", "mdi:alert-circle-outline"))
         })
         val r = webhook(update)
         val missing = runCatching {
@@ -123,12 +124,18 @@ class HaClient(private val prefs: Prefs) {
         webhook(sensor(LEVEL, "Batterie", b.level, "sensor", b.icon, "battery", "%"))
         webhook(sensor(CHARGING, "En charge", b.charging, "binary_sensor", b.icon, "battery_charging", null))
         webhook(sensor(TEMP, "Température batterie", b.temperature, "sensor", "mdi:thermometer", "temperature", "°C"))
+        webhook(sensor(EXIT, "Dernier arrêt", lastExit(), "sensor", "mdi:alert-circle-outline", null, null))
     }
 
-    private fun sensor(id: String, name: String, value: Any, type: String, icon: String, cls: String, unit: String?): JSONObject {
+    /** Le plus récent arrêt anormal de l'appli, ou « aucun ». HA limite un état à 255 caractères. */
+    private fun lastExit(): String =
+        prefs.exitHistory.substringBefore(" | ").ifBlank { "aucun" }.take(250)
+
+    private fun sensor(id: String, name: String, value: Any, type: String, icon: String, cls: String?, unit: String?): JSONObject {
         val d = JSONObject()
             .put("unique_id", id).put("name", name).put("state", value).put("type", type)
-            .put("icon", icon).put("device_class", cls).put("entity_category", "diagnostic")
+            .put("icon", icon).put("entity_category", "diagnostic")
+        if (cls != null) d.put("device_class", cls)
         if (unit != null) d.put("unit_of_measurement", unit).put("state_class", "measurement")
         return JSONObject().put("type", "register_sensor").put("data", d)
     }
@@ -150,5 +157,6 @@ class HaClient(private val prefs: Prefs) {
         const val LEVEL = "battery_level"
         const val CHARGING = "battery_charging"
         const val TEMP = "battery_temperature"
+        const val EXIT = "last_exit"
     }
 }

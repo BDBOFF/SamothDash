@@ -103,6 +103,20 @@ class Prefs(context: Context) {
         reloadHistory = (listOf("$reason $time") + reloadHistory.split(" · ").filter { it.isNotBlank() }).take(5).joinToString(" · ")
     }
 
+    /** Derniers arrêts de l'appli (plantage, mémoire…), du plus récent au plus ancien. */
+    val exitHistory: String
+        get() = p.getString("exitHistory", "") ?: ""
+    var lastExitCheck: Long
+        get() = p.getLong("lastExitCheck", System.currentTimeMillis())
+        set(v) = p.edit().putLong("lastExitCheck", v).apply()
+    /** now = true : écrit tout de suite, car l'appli est en train de planter. */
+    fun logExit(event: String, at: Long = System.currentTimeMillis(), now: Boolean = false) {
+        val time = java.text.SimpleDateFormat("dd/MM HH:mm", java.util.Locale.FRANCE).format(java.util.Date(at))
+        val v = (listOf("$event $time") + exitHistory.split(" | ").filter { it.isNotBlank() }).take(4).joinToString(" | ")
+        val e = p.edit().putString("exitHistory", v)
+        if (now) e.commit() else e.apply()
+    }
+
     var lastSend: String
         get() = p.getString("lastSend", "") ?: ""
         set(v) = p.edit().putString("lastSend", v).apply()
