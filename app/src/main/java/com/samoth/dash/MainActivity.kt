@@ -129,6 +129,7 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        visible = true
         immersive()
         if (prefs.keepScreenOn || prefs.motionWake) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -175,6 +176,7 @@ class MainActivity : Activity() {
     }
 
     override fun onPause() {
+        visible = false
         main.removeCallbacks(idleCheck)
         main.removeCallbacks(periodicReload)
         motion?.stop()
@@ -529,6 +531,9 @@ class MainActivity : Activity() {
     }
 
     companion object {
+        /** Le tableau de bord est à l'écran (lu par le service pour la relance automatique). */
+        @Volatile
+        var visible = false
         private const val TAG = "SamothDash"
         private const val MIN_RELOAD_MS = 2 * 60_000L
         private const val LONG_OUTAGE_MS = 60_000L

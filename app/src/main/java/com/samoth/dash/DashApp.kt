@@ -7,6 +7,12 @@ class DashApp : Application() {
     override fun onCreate() {
         super.onCreate()
         CrashLog.install(this)
-        CrashLog.checkExits(this)
+        relaunch = CrashLog.checkExits(this)
+    }
+
+    companion object {
+        /** Vrai si l'appli vient de redémarrer après un arrêt anormal : le service rouvre le tableau de bord. */
+        @Volatile
+        var relaunch = false
     }
 }

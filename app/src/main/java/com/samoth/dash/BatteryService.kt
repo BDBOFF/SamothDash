@@ -86,6 +86,27 @@ class BatteryService : Service() {
         registerReceiver(batteryReceiver, filter)
         runCatching { getSystemService(ConnectivityManager::class.java).registerDefaultNetworkCallback(netCallback) }
         handler.post(tick)
+        relaunchIfNeeded()
+    }
+
+    /**
+     * Après un plantage, Android redémarre ce service mais pas l'écran : on le rouvre.
+     * Android n'autorise cela qu'avec la permission « Afficher par-dessus les autres applis ».
+     */
+    private fun relaunchIfNeeded() {
+        if (!DashApp.relaunch) return
+        DashApp.relaunch = false
+        android.os.Handler(mainLooper).postDelayed({
+            if (MainActivity.visible || prefs.dashboardUrl.isBlank()) return@postDelayed
+            if (!android.provider.Settings.canDrawOverlays(this)) {
+                prefs.logReload("arrêt sans relance auto (non autorisée)")
+                return@postDelayed
+            }
+            runCatching {
+                startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                prefs.logReload("relance auto après arrêt")
+            }
+        }, 3_000)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {

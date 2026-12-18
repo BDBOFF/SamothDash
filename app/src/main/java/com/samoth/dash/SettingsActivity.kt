@@ -48,6 +48,7 @@ class SettingsActivity : Activity() {
     private lateinit var updateLabel: TextView
     private lateinit var motionToggle: View
     private lateinit var alertInfo: TextView
+    private lateinit var relaunchTile: LinearLayout
     private var update: UpdateInfo? = null
     private var updating = false
     private val main = Handler(Looper.getMainLooper())
@@ -72,6 +73,8 @@ class SettingsActivity : Activity() {
                 "\nArrêts de l'appli : " + prefs.exitHistory.ifBlank { "aucun noté" }
             alertInfo.text = "Caméras suivies : ${prefs.alertWatched.ifBlank { "aucune pour l'instant" }}\n" +
                 "Dernière détection vue : ${prefs.lastDetection.ifBlank { "aucune" }}"
+            (relaunchTile.getChildAt(1) as TextView).text =
+                if (Settings.canDrawOverlays(this@SettingsActivity)) "Relance auto : active" else "Activer la relance auto"
             main.postDelayed(this, 2000)
         }
     }
@@ -314,6 +317,13 @@ class SettingsActivity : Activity() {
         updateTile = tile(R.drawable.ic_update, "Mise à jour") { installUpdate() }
         updateLabel = (updateTile as LinearLayout).getChildAt(1) as TextView
         updateTile.visibility = View.GONE
+        relaunchTile = tile(R.drawable.ic_play, "Relance auto") {
+            runCatching {
+                startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
+            }.onFailure {
+                startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
+            }
+        }
         val grid = GridLayout(this).apply {
             columnCount = if (wide) 3 else 2
             val tiles = listOf(
@@ -322,6 +332,7 @@ class SettingsActivity : Activity() {
                 tile(R.drawable.ic_home, "Écran d'accueil") {
                     runCatching { startActivity(Intent(Settings.ACTION_HOME_SETTINGS)) }
                 },
+                relaunchTile,
                 tile(R.drawable.ic_logout, "Se déconnecter", danger = true) { logout() },
                 // En dernier : masquée sans mise à jour, elle ne laisse aucun trou
                 updateTile,
