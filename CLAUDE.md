@@ -106,6 +106,7 @@ Ne lis que les lignes utiles d'un fichier, jamais un gros fichier en entier.
 
 - `preview.yml` + `.github/preview.sh` : test complet sur émulateur Android, avec un vrai Home Assistant de test lancé sur le runner (`.github/e2e/`). Il vérifie le dashboard, les barres, la batterie, l'alerte, le bouton de test, la veille, le réveil et le rechargement. Il dure environ 25 minutes.
 - `reglages.yml` + `.github/reglages.sh` : capture des réglages en 1280×800.
+- `plantage.yml` + `.github/plantage.sh` : plantage natif provoqué, vérifie la relance automatique (~6 min).
 - Les captures sont publiées sur la branche **`apercu`**, écrasée à chaque lancement. Elle peut être supprimée sans risque.
 - Lancer avec `gh api -X POST repos/BDBOFF/SamothDash/actions/workflows/<fichier>.yml/dispatches -f ref=main`.
 
@@ -148,7 +149,9 @@ Ne lis que les lignes utiles d'un fichier, jamais un gros fichier en entier.
 
 ## Ce qui reste à faire
 
-- **Appli qui s'arrête seule** (signalé le 17 décembre) : cause inconnue. Version 31 : journal des arrêts + capteur HA « Dernier arrêt », et fermeture de la caméra frontale déplacée sur son propre fil (risque de plantage si le lecteur d'images était fermé pendant la lecture d'une image, à l'arrêt de la détection : 06:00, ouverture des réglages). À la prochaine coupure, lire le capteur dans HA avant de corriger quoi que ce soit.
+- **Appli qui s'arrête seule** : ce sont des **plantages natifs du processus principal** (18/12 à 02:47 et 20:04, 63-76 Mo ; l'entrée « autre (13), isolated not needed » à la même heure est le moteur web fermé en conséquence, et n'est plus notée). À 20:04 la caméra frontale était éteinte (hors plage de veille) : piste principale = pilote graphique / décodage des 4 flux vidéo, **non prouvée**. Version 33 : la ligne « Arrêts » donne, sur Android 12+, le signal et les bibliothèques en cause (extraites du rapport de plantage) ; à lire avant de corriger. Si c'est `libGLES_*` ou le GPU : piste de réduire la charge (flux SD, moins de flux décodés en même temps).
+- **Relance automatique** (version 33) : après un arrêt anormal, `DashApp` le détecte (`ApplicationExitInfo`), Android redémarre `BatteryService` (START_STICKY) et celui-ci rouvre le tableau de bord après 3 s. Exige la permission « Afficher par-dessus les autres applis » (tuile **Relance auto** dans les réglages), sinon Android bloque l'ouverture. Testé sur émulateur (`plantage.yml` + `.github/plantage.sh` : SIGSEGV envoyé au processus, tableau de bord revenu seul). L'utilisateur doit l'activer sur sa tablette.
+- En 1280×800, le bas des réglages (lignes de diagnostic) déborde légèrement ; sur la tablette de l'utilisateur tout tient.
 - Sur la tablette tournent **deux** appareils Mobile App : Samoth Dash (« Tablette camera ») et l'appli officielle Home Assistant (« tablette_cameras », capteurs `sensor.tablette_cameras_battery_*`). L'automatisation de la prise utilise `sensor.tablette_cameras_batterie`, qui change en même temps que `sensor.tablette_camera_batterie` (Samoth Dash) : origine exacte à confirmer.
 
 - **Réglage du réveil à l'approche** : seuils estimés (`CELL_DIFF`, `MIN_CELLS` dans `MotionDetector.kt`). Ça fonctionne chez l'utilisateur, à ajuster s'il se plaint.
