@@ -12,13 +12,18 @@ adb shell appops set $PKG SYSTEM_ALERT_WINDOW allow
 adb shell am start -n $PKG/.MainActivity
 sleep 15
 echo "== avant plantage" >> $R; adb shell dumpsys window | grep -m1 mCurrentFocus >> $R
-adb shell am crash $PKG
+# Plantage natif du processus principal, comme sur la tablette (signal SIGSEGV)
+P=$(adb shell pidof $PKG | tr -d '\r' | cut -d' ' -f1)
+echo "pid avant : $P" >> $R
+adb shell run-as $PKG kill -11 $P
 sleep 4
 echo "== juste après plantage" >> $R; adb shell dumpsys window | grep -m1 mCurrentFocus >> $R
 sleep 40
 echo "== 40 s après" >> $R; adb shell dumpsys window | grep -m1 mCurrentFocus >> $R
+echo "pid après : $(adb shell pidof $PKG | tr -d '\r')" >> $R
 adb shell input swipe 5 400 600 400 300
 sleep 4
 adb exec-out screencap -p > shots/reglages.png
 adb shell dumpsys window | grep -m1 mCurrentFocus >> $R
-adb logcat -d -b crash | tail -15 >> $R
+adb logcat -d -b crash | grep -m3 -E 'pid:|signal' >> $R
+adb logcat -d -s SamothDash:I | tail -5 >> $R
