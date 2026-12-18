@@ -1,0 +1,16 @@
+== avant plantage
+  mCurrentFocus=Window{8e616d9 u0 com.samoth.dash/com.samoth.dash.MainActivity}
+pid avant : 2533
+== juste après plantage
+  mCurrentFocus=Window{f29bd52 u0 android/com.android.internal.app.ResolverActivity}
+== 40 s après
+  mCurrentFocus=Window{71c7c49 u0 com.samoth.dash/com.samoth.dash.MainActivity}
+pid après : 4110
+  mCurrentFocus=Window{d6d9d8b u0 com.samoth.dash/com.samoth.dash.SettingsActivity}
+12-18 21:35:58.225  2533  2533 F libc    : Fatal signal 11 (SIGSEGV), code -6 (SI_TKILL) in tid 2533 (com.samoth.dash), pid 2533 (com.samoth.dash)
+12-18 21:35:58.295  4054  4054 F DEBUG   : pid: 2533, tid: 2533, name: com.samoth.dash  >>> com.samoth.dash <<<
+12-18 21:35:58.296  4054  4054 F DEBUG   : signal 11 (SIGSEGV), code -6 (SI_TKILL), fault addr --------
+--------- beginning of kernel
+--------- beginning of main
+--------- beginning of system
+--------- beginning of crash
