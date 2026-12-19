@@ -73,8 +73,12 @@ class SettingsActivity : Activity() {
                 "\nArrêts de l'appli : " + prefs.exitHistory.ifBlank { "aucun noté" }
             alertInfo.text = "Caméras suivies : ${prefs.alertWatched.ifBlank { "aucune pour l'instant" }}\n" +
                 "Dernière détection vue : ${prefs.lastDetection.ifBlank { "aucune" }}"
-            (relaunchTile.getChildAt(1) as TextView).text =
-                if (Settings.canDrawOverlays(this@SettingsActivity)) "Relance auto : active" else "Activer la relance auto"
+            (relaunchTile.getChildAt(1) as TextView).text = when {
+                isDefaultHome() -> "Relance auto : active (écran d'accueil)"
+                !lowRam() && Settings.canDrawOverlays(this@SettingsActivity) -> "Relance auto : active"
+                lowRam() -> "Relance auto : choisir l'écran d'accueil"
+                else -> "Activer la relance auto"
+            }
             main.postDelayed(this, 2000)
         }
     }
@@ -318,20 +322,19 @@ class SettingsActivity : Activity() {
         updateLabel = (updateTile as LinearLayout).getChildAt(1) as TextView
         updateTile.visibility = View.GONE
         relaunchTile = tile(R.drawable.ic_play, "Relance auto") {
-            runCatching {
+            // Tablettes « Go » (peu de mémoire) : la superposition est interdite par Android,
+            // la relance passe alors par l'écran d'accueil
+            if (lowRam()) openHomeSettings()
+            else runCatching {
                 startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
-            }.onFailure {
-                startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
-            }
+            }.onFailure { openHomeSettings() }
         }
         val grid = GridLayout(this).apply {
             columnCount = if (wide) 3 else 2
             val tiles = listOf(
                 tile(R.drawable.ic_tablet, "Paramètres Android") { startActivity(Intent(Settings.ACTION_SETTINGS)) },
                 tile(R.drawable.ic_battery, "Envoi en veille") { askBatteryExemption() },
-                tile(R.drawable.ic_home, "Écran d'accueil") {
-                    runCatching { startActivity(Intent(Settings.ACTION_HOME_SETTINGS)) }
-                },
+                tile(R.drawable.ic_home, "Écran d'accueil") { openHomeSettings() },
                 relaunchTile,
                 tile(R.drawable.ic_logout, "Se déconnecter", danger = true) { logout() },
                 // En dernier : masquée sans mise à jour, elle ne laisse aucun trou
@@ -429,6 +432,20 @@ class SettingsActivity : Activity() {
     override fun onPause() {
         main.removeCallbacks(refresh)
         super.onPause()
+    }
+
+    private fun lowRam() = (getSystemService(ACTIVITY_SERVICE) as android.app.ActivityManager).isLowRamDevice
+
+    /** Samoth Dash est l'écran d'accueil par défaut : Android le rouvre de lui-même après un plantage. */
+    private fun isDefaultHome(): Boolean {
+        val home = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+        return packageManager.resolveActivity(home, android.content.pm.PackageManager.MATCH_DEFAULT_ONLY)
+            ?.activityInfo?.packageName == packageName
+    }
+
+    private fun openHomeSettings() {
+        runCatching { startActivity(Intent(Settings.ACTION_HOME_SETTINGS)) }
+            .onFailure { runCatching { startActivity(Intent(Settings.ACTION_SETTINGS)) } }
     }
 
     private fun saveAndClose() {

@@ -99,7 +99,7 @@ class BatteryService : Service() {
         android.os.Handler(mainLooper).postDelayed({
             if (MainActivity.visible || prefs.dashboardUrl.isBlank()) return@postDelayed
             if (!android.provider.Settings.canDrawOverlays(this)) {
-                prefs.logReload("arrêt sans relance auto (non autorisée)")
+                prefs.logReload("arrêt : relance par l'écran d'accueil seulement")
                 return@postDelayed
             }
             runCatching {
